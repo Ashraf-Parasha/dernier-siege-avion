@@ -1,0 +1,407 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{rapport-ash}
+
+\begin{document}
+\titrerapport{À quel prix optimal vendre les derniers sièges d'un avion ?}
+  {Coût d'opportunité, prix seuil et règle de Littlewood}{}
+
+% =====================================================================
+\section{Problématique}
+
+Deux passagers assis côte à côte dans le même avion ont rarement payé le même prix. L'un a réservé trois mois à l'avance
+pour ses vacances et a payé 80\,€ ; l'autre a appris la veille qu'il devait être à Paris pour une réunion et a payé 250\,€.
+Cette différence n'a rien d'un hasard : elle est au cœur du métier des compagnies aériennes.
+
+Le problème vient de l'ordre d'arrivée des clients. Les voyageurs les plus sensibles au prix réservent tôt, ceux qui sont
+prêts à payer cher se décident tard. Une compagnie qui vend ses places au premier qui se présente remplit donc son avion
+de billets bon marché, puis doit refuser, quelques jours avant le départ, des clients qui auraient payé trois fois plus.
+À l'inverse, une compagnie qui garde trop de places pour ces clients tardifs risque de voir décoller des sièges vides, qui ne
+rapportent rien.
+
+Chaque siège pose donc la même question au moment où un client bon marché se présente : vaut-il mieux encaisser 80\,€
+tout de suite, ou garder la place dans l'espoir de la vendre plus cher plus tard ? D'où la question de ce travail :
+
+\begin{cle}
+\centering\large\textbf{À quel prix optimal vendre les derniers sièges d'un avion ?}
+\end{cle}
+
+Le pluriel est voulu : la réponse n'est pas un prix unique mais une \emph{grille de prix}, car le prix en dessous duquel il
+ne faut pas vendre un siège dépend du nombre de places encore libres. Cette grille donne, comme conséquence directe, le nombre de
+places à réserver aux clients plein tarif : 48 sur les 180 d'un A320 dans notre scénario. Une simulation de 1\,000 vols
+vérifie ce résultat et chiffre le gain par rapport à une vente au premier arrivé.
+
+% =====================================================================
+\section{Définitions des termes}
+
+Le sujet mobilise un petit vocabulaire, emprunté à l'économie et aux probabilités. On le pose ici une fois pour toutes.
+
+\begin{defi}{Yield management (gestion du rendement)}
+Ensemble des techniques qui servent à vendre une capacité fixe et périssable (des sièges, des chambres d'hôtel, des places
+de concert) au bon client, au bon moment et au bon prix. La capacité est \emph{fixe} parce qu'on ne peut pas ajouter de
+sièges à un avion ; elle est \emph{périssable} parce qu'un siège vide au décollage est perdu pour toujours. Le but n'est
+pas de remplir l'avion, mais de maximiser le revenu total du vol. La discipline est née dans le transport aérien américain
+à la fin des années 1970 et s'est étendue à l'hôtellerie, au ferroviaire et à l'événementiel.
+\end{defi}
+
+\begin{defi}{Tarif bas et plein tarif}
+La compagnie propose deux prix pour le même siège. Le \textbf{tarif bas} ($p_L = 80$\,€, $L$ pour \emph{low}) vise les
+voyageurs de loisir, sensibles au prix, qui réservent tôt. Le \textbf{plein tarif} ($p_H = 250$\,€, $H$ pour \emph{high})
+vise les voyageurs d'affaires ou de dernière minute, qui tiennent avant tout à partir à une date précise. Séparer ainsi la
+clientèle s'appelle la \emph{segmentation} : le service est le même, seule la disposition à payer change.
+\end{defi}
+
+\begin{defi}{Coût d'opportunité}
+C'est ce à quoi l'on renonce en faisant un choix. Vendre un siège 80\,€ maintenant, c'est renoncer à la possibilité de le
+vendre 250\,€ plus tard. Si cette possibilité se réalise une fois sur trois, le siège « vaut » en moyenne
+$250 \times \tfrac13 \approx 83$\,€ quand on le garde : c'est son coût d'opportunité. Une vente n'est rentable que si son
+prix dépasse ce coût.
+\end{defi}
+
+\begin{defi}{Espérance}
+Moyenne d'une grandeur aléatoire, pondérée par les probabilités de chaque issue. Un gain de 250\,€ obtenu avec probabilité
+$q$ et de 0\,€ sinon a pour espérance $250\,q$. C'est le revenu moyen que l'on obtiendrait en répétant la même situation
+sur un très grand nombre de vols.
+\end{defi}
+
+\begin{defi}{Loi de Poisson}
+Loi de probabilité qui décrit le nombre d'événements rares et indépendants survenant pendant une durée donnée : appels
+reçus par un standard en une heure, clients entrant dans un magasin, ou ici réservations plein tarif sur un vol. Si la
+demande $D$ suit une loi de Poisson de moyenne $\lambda$, notée $D \sim \mathcal{P}(\lambda)$,
+\[
+\mathbb{P}(D = k) = e^{-\lambda}\,\frac{\lambda^k}{k!}, \qquad k = 0, 1, 2, \dots
+\]
+Sa moyenne et sa variance valent toutes deux $\lambda$. Avec $\lambda = 45$, la demande plein tarif tourne autour de
+45 clients, avec un écart type d'environ 6,7 : moins de 36 clients dans 7\,\% des vols, au moins 55 dans 8\,\% des vols
+(figure~\ref{fig:poisson}).
+\end{defi}
+
+\begin{defi}{Seuil de protection et limite de réservation}
+Le \textbf{seuil de protection} $y$ est le nombre de places que l'on refuse de vendre au tarif bas, pour les garder aux
+clients plein tarif. La \textbf{limite de réservation} $C - y$ est le nombre maximal de billets bas prix, où $C = 180$ est
+la capacité de l'avion. Une fois cette limite atteinte, le tarif bas est « fermé » sur le site de réservation, même si des
+clients le demandent encore (figure~\ref{fig:avion}).
+\end{defi}
+
+\begin{defi}{Prix seuil (\emph{bid price})}
+Prix plancher d'un siège à un instant donné : c'est son coût d'opportunité, c'est-à-dire le revenu moyen que l'on perd si on le
+vend maintenant au lieu de le garder. Toute demande dont le prix dépasse le prix seuil doit être acceptée, toute demande
+en dessous doit être refusée. C'est la réponse précise à notre question.
+\end{defi}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  \draw[rounded corners=14pt, thick, black] (-0.5,-0.35) rectangle (15.5,2.15);
+  \foreach \r in {0,...,29} \foreach \s/\yy in {0/0,1/0.3,2/0.6,3/1.2,4/1.5,5/1.8} {
+    \pgfmathtruncatemacro{\idx}{\r}
+    \ifnum\idx<22 \fill[couleurA] (\r*0.5+0.05,\yy-0.1) rectangle ++(0.36,0.22);
+    \else \draw[couleurB, fill=couleurB!20, line width=0.5pt] (\r*0.5+0.05,\yy-0.1) rectangle ++(0.36,0.22); \fi }
+  \draw[couleurB, very thick, rounded corners=2pt] (10.95,-0.22) rectangle (15.0,2.0);
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick] (0,-0.5) -- (10.9,-0.5)
+     node[midway,below=8pt,couleurA]{\small limite de réservation : $C-y = 132$ places au tarif bas};
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick] (11,-0.5) -- (14.95,-0.5)
+     node[midway,below=8pt,couleurB!80!black]{\small seuil de protection : $y = 48$};
+\end{tikzpicture}
+\caption{Un A320 vu de dessus, 30 rangées de 6 sièges. Les 132 premières places peuvent être vendues au tarif bas ; les 48
+dernières sont protégées pour le plein tarif.}
+\label{fig:avion}
+\end{figure}
+
+% =====================================================================
+\section{Méthodes}
+
+\subsection{Hypothèses du modèle}
+Le modèle est volontairement simple, afin que tout le raisonnement tienne en quelques lignes. Ses hypothèses, explicites
+et sans données externes, sont résumées dans le tableau~\ref{tab:hyp}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright}p{6.2cm}l}
+\toprule
+Capacité de l'avion (A320) & $C = 180$ sièges \\
+Tarif bas / plein tarif & $p_L = 80$\,€ \ / \ $p_H = 250$\,€ \\
+Demande plein tarif & $D_H \sim \mathcal{P}(45)$ \\
+Demande tarif bas & $D_L \sim \mathcal{P}(200)$, de quoi remplir l'avion \\
+Ordre d'arrivée & tous les clients bas prix, puis tous les plein tarif \\
+Annulations, absences, surbooking & aucun \\
+\bottomrule
+\end{tabular}
+\caption{Hypothèses retenues.}
+\label{tab:hyp}
+\end{table}
+
+L'hypothèse la plus forte est l'ordre d'arrivée : on suppose que la compagnie doit décider du sort de chaque client bas
+prix sans encore rien savoir de la demande plein tarif, qui n'arrive qu'à la fin (figure~\ref{fig:chrono}). C'est
+précisément ce qui rend la décision difficile.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \fill[couleurA!15] (0,0) rectangle (8,0.8); \fill[couleurB!18] (8,0) rectangle (13,0.8);
+  \fill[pattern=north east lines, pattern color=couleurB!60] (8,0) rectangle (13,0.8);
+  \draw[->, thick] (0,0) -- (13.6,0) node[right]{\small temps};
+  \node[couleurA, align=center] at (4,0.4) {\small clients au tarif bas (80\,€)};
+  \node[fill=white, inner sep=2pt, text=couleurB!80!black, align=center] at (10.5,0.4) {\small clients plein tarif (250\,€)};
+  \draw[thick] (0,-0.1) -- (0,0.1) node[below=6pt]{\small ouverture des ventes};
+  \draw[thick] (13,-0.1) -- (13,0.1) node[below=6pt]{\small départ};
+  \draw[very thick, black] (6.4,-0.15) -- (6.4,1.15) node[above, align=center]{\small fermeture du tarif bas\\[-2pt]\small après 132 ventes};
+\end{tikzpicture}
+\caption{Chronologie des réservations. Le tarif bas est fermé dès que la limite de réservation est atteinte, avant que la
+demande plein tarif ne se manifeste.}
+\label{fig:chrono}
+\end{figure}
+
+\subsection{Démarche}
+Le travail suit trois étapes.
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{Calcul du prix seuil.} Pour chaque nombre de places encore libres, on calcule le coût d'opportunité du
+  siège que l'on s'apprête à vendre. On obtient une grille de prix planchers, qui répond à la problématique.
+  \item \textbf{Déduction du seuil de protection.} On compare cette grille au tarif bas : on accepte un client à 80\,€
+  tant que le prix seuil reste inférieur à 80\,€. Le moment où la courbe franchit 80\,€ donne le nombre de places à
+  protéger ; c'est la règle de Littlewood, publiée en 1972 par un analyste de la compagnie BOAC.
+  \item \textbf{Validation par simulation.} On simule 1\,000 vols en Python (\texttt{numpy}) : pour chacun, on tire
+  au hasard la demande des deux clientèles et on calcule le revenu obtenu pour chaque seuil possible, de 0 à 180. Le
+  meilleur seuil simulé doit retomber sur le seuil théorique. On compare enfin le revenu de cette politique à celui de la
+  vente au premier arrivé, premier servi, qui revient à ne rien protéger ($y = 0$).
+\end{enumerate}
+Les mêmes vols simulés servent pour tous les seuils. Les écarts de revenu entre deux seuils ne reflètent donc que la
+politique choisie, et non le hasard des tirages, ce qui rend la comparaison bien plus stable.
+
+% =====================================================================
+\section{Calculs}
+
+\subsection{La valeur d'un siège gardé}
+Plaçons-nous au moment où un client bas prix se présente et où il reste $x$ places libres. Si on lui vend un siège, il n'en
+restera plus que $x-1$ pour les clients plein tarif à venir. Ce que l'on perd, c'est la $x$-ième place : elle n'aurait
+rapporté $p_H$ que si au moins $x$ clients plein tarif s'étaient présentés, c'est-à-dire si $D_H \ge x$. Garder cette place
+revient donc au pari représenté sur la figure~\ref{fig:pari}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+  \node[draw=black, thick, rounded corners, fill=white, align=center] (q) at (0,0) {un client bas prix\\se présente,\\il reste $x$ places};
+  \node[draw=couleurA, thick, rounded corners, fill=couleurA!10, align=center] (v) at (5,1.2) {\textbf{vendre}\\$80$\,€ \emph{certains}};
+  \node[draw=couleurB, thick, rounded corners, fill=couleurB!12, align=center] (g) at (5,-1.2) {\textbf{garder}};
+  \node[align=left] (g1) at (10,-0.5) {$250$\,€ si $D_H \ge x$ \quad (probabilité $\mathbb{P}(D_H \ge x)$)};
+  \node[align=left] (g2) at (10,-1.9) {$0$\,€ si $D_H < x$ \quad\ \,(le siège part vide)};
+  \draw[->, thick] (q) -- (v); \draw[->, thick] (q) -- (g);
+  \draw[->, couleurB, thick] (g) -- (g1.west); \draw[->, couleurE, thick, dashed] (g) -- (g2.west);
+\end{tikzpicture}
+\caption{Le pari élémentaire du yield management : une vente certaine contre une vente plus chère mais incertaine.}
+\label{fig:pari}
+\end{figure}
+
+L'espérance de revenu de la place gardée, c'est-à-dire son coût d'opportunité, vaut donc
+\begin{equation}
+\boxed{\;\pi(x) = p_H \,\mathbb{P}(D_H \ge x) = p_H \Big(1 - \sum_{k=0}^{x-1} e^{-\lambda}\frac{\lambda^k}{k!}\Big)\;}
+\label{eq:prixseuil}
+\end{equation}
+C'est le \textbf{prix seuil} du siège lorsqu'il reste $x$ places libres. Deux propriétés se lisent directement.
+\begin{itemize}
+  \item Quand il reste très peu de places, $\mathbb{P}(D_H \ge x)$ est presque égale à 1 : le dernier siège vaut
+  pratiquement le plein tarif, $\pi(1) = 250\,(1 - e^{-45}) \approx 250$\,€. Le vendre moins cher serait une erreur.
+  \item La fonction $x \mapsto \mathbb{P}(D_H \ge x)$ est décroissante : plus il reste de places, moins il est probable de
+  toutes les vendre au plein tarif, et moins chacune vaut. Le prix seuil baisse donc à mesure que l'avion se vide.
+\end{itemize}
+
+\subsection{De la grille de prix au seuil de protection}
+La règle de décision s'écrit alors en une ligne : on accepte un client prêt à payer $p$ lorsqu'il reste $x$ places si et
+seulement si $p \ge \pi(x)$. Appliquée au tarif bas, elle dit d'accepter les clients à 80\,€ tant que $\pi(x) < 80$, et de
+fermer ce tarif dès que $\pi(x) \ge 80$. Le nombre de places protégées est donc le plus grand $y$ pour lequel le siège vaut
+encore plus que le tarif bas :
+\begin{equation}
+y^\star = \max\Big\{\, y \;:\; p_H\,\mathbb{P}(D_H \ge y) > p_L \Big\}
+\quad\Longleftrightarrow\quad
+y^\star = \max\Big\{\, y \;:\; \mathbb{P}(D_H \ge y) > \frac{p_L}{p_H} \Big\}.
+\label{eq:littlewood}
+\end{equation}
+C'est exactement la \textbf{règle de Littlewood}. Elle n'est rien d'autre que la grille de prix seuil lue au niveau du tarif
+bas. Avec nos chiffres, $p_L / p_H = 80/250 = 0{,}32$, et la loi de Poisson donne
+\begin{gather*}
+\mathbb{P}(D_H \ge 48) = 0{,}3468 \quad\Rightarrow\quad \pi(48) = 250 \times 0{,}3468 = 86{,}7\text{\,€} > 80\text{\,€},\\
+\mathbb{P}(D_H \ge 49) = 0{,}2947 \quad\Rightarrow\quad \pi(49) = 250 \times 0{,}2947 = 73{,}7\text{\,€} < 80\text{\,€}.
+\end{gather*}
+Lorsqu'il reste 49 places, le siège vaut 73,7\,€ : il vaut mieux le vendre 80\,€. Lorsqu'il en reste 48, il en vaut
+86,7\,€ : on refuse le client bas prix. D'où $y^\star = 48$ places protégées, et une limite de réservation de
+$180 - 48 = 132$ billets au tarif bas.
+
+\subsection{Pourquoi c'est bien l'optimum}
+On peut retrouver le même résultat en partant du revenu total. Avec $y$ places protégées et une demande bas prix
+suffisante, on vend $C - y$ billets à 80\,€ et $\min(D_H, y)$ billets à 250\,€, d'où un revenu moyen
+\[
+R(y) = p_L\,(C - y) + p_H\,\mathbb{E}\big[\min(D_H, y)\big].
+\]
+Protéger une place de plus fait perdre $p_L$ et ajoute $p_H$ chaque fois que la demande plein tarif l'occupe. Comme
+$\mathbb{E}[\min(D_H, y)] - \mathbb{E}[\min(D_H, y-1)] = \mathbb{P}(D_H \ge y)$, le gain marginal vaut
+\[
+\Delta R(y) = R(y) - R(y-1) = p_H\,\mathbb{P}(D_H \ge y) - p_L = \pi(y) - p_L .
+\]
+Le gain marginal d'une place protégée est donc l'écart entre son prix seuil et le tarif bas. Il est décroissant en $y$,
+si bien que $R$ est concave : il croît tant que $\pi(y) > p_L$, puis décroît. Son maximum est atteint en $y^\star = 48$, ce
+qui confirme \eqref{eq:littlewood}.
+
+% =====================================================================
+\section{Résultats}
+
+\subsection{La grille de prix}
+La figure~\ref{fig:prixseuil} trace le prix seuil \eqref{eq:prixseuil} en fonction du nombre de places déjà vendues. Tant
+que l'avion est encore presque vide, le prix seuil est quasi nul : il restera bien assez de places pour tous les clients plein
+tarif. Puis la courbe monte brutalement entre 120 et 145 places vendues, là où il ne reste plus qu'autant de sièges que de
+clients plein tarif attendus. Elle franchit les 80\,€ du tarif bas après 132 ventes, et rejoint les 250\,€ du plein tarif
+pour les derniers sièges.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth, height=6cm, xmin=0, xmax=180, ymin=0, ymax=275,
+  xlabel={places déjà vendues}, ylabel={prix seuil du siège suivant (€)},
+  xtick={0,30,60,90,120,132,150,180}, ytick={0,80,150,200,250}, grid=major, grid style={gray!20},
+  tick label style={font=\small}, label style={font=\small}, axis line style={gray!60}]
+  \fill[couleurA!7] (axis cs:0,0) rectangle (axis cs:132,275);
+  \fill[couleurB!12] (axis cs:132,0) rectangle (axis cs:180,275);
+  \addplot[very thick, couleurD] table[x=vendues, y=prix] {prix_seuil.dat};
+  \addplot[thick, dashed, couleurA, domain=0:180] {80};
+  \addplot[thick, densely dotted, couleurB, domain=0:180] {250};
+  \draw[black, very thick] (axis cs:132,0) -- (axis cs:132,275);
+  \node[couleurA, font=\small, align=center] at (axis cs:62,160) {on vend au tarif bas :\\le siège vaut moins de 80\,€};
+  \node[couleurB!80!black, font=\small, align=center] at (axis cs:157,160) {on garde\\les 48 dernières\\places};
+  \node[couleurA, font=\scriptsize, anchor=south west] at (axis cs:2,81) {tarif bas 80\,€};
+  \node[couleurB!80!black, font=\scriptsize, anchor=north west] at (axis cs:2,249) {plein tarif 250\,€};
+\end{axis}
+\end{tikzpicture}
+\caption{Prix seuil $\pi(x)$ du siège suivant selon le nombre de places déjà vendues. Le tarif bas cesse d'être rentable
+après 132 ventes, quand il ne reste que 48 places.}
+\label{fig:prixseuil}
+\end{figure}
+
+Le tableau~\ref{tab:grille} donne quelques valeurs de cette grille. Elle répond à la problématique de façon générale, et pas
+seulement pour les deux tarifs du modèle. Un client prêt à payer 150\,€ serait par exemple accepté tant qu'il reste au moins
+44 places, puisque $\pi(44) < 150$\,€ $\le \pi(43) = 159{,}3$\,€ : face à un tarif intermédiaire, il suffirait de
+protéger 43 places.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{cccccccccc}
+\toprule
+places restantes $x$ & 1 à 30 & 40 & 45 & 47 & \textbf{48} & \textbf{49} & 50 & 55 & 60 \\
+\midrule
+$\mathbb{P}(D_H \ge x)$ & $\approx 1$ & 0,792 & 0,520 & 0,402 & \textbf{0,347} & \textbf{0,295} & 0,247 & 0,082 & 0,019 \\
+prix seuil $\pi(x)$ (€) & 248 à 250 & 197,9 & 130,0 & 100,6 & \textbf{86,7} & \textbf{73,7} & 61,7 & 20,4 & 4,7 \\
+\bottomrule
+\end{tabular}
+\caption{Grille de prix planchers. Le tarif bas (80\,€) devient insuffisant à partir de 48 places restantes.}
+\label{tab:grille}
+\end{table}
+
+\subsection{La demande plein tarif}
+La figure~\ref{fig:poisson} montre d'où vient la valeur de 48 places. La zone en orange représente $\mathbb{P}(D_H \ge 48)$,
+la probabilité que la 48\textsuperscript{e} place protégée trouve preneur au plein tarif : environ un tiers des vols. Comme
+cette chance dépasse encore le rapport $80/250 = 32\,\%$ entre les deux tarifs, la place vaut la peine d'être gardée.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=4.8cm, ybar, bar width=3.2pt, bar shift=0pt, scaled y ticks=false, xmin=15, xmax=80, ymin=0,
+  xlabel={nombre de clients plein tarif $k$}, ylabel={$\mathbb{P}(D_H = k)$},
+  xtick={20,30,40,45,48,60,70,80}, grid=major, grid style={gray!20}, tick label style={font=\small},
+  label style={font=\small}, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2, /pgf/number format/use comma},
+  axis line style={gray!60}]
+  \addplot[fill=couleurE!50, draw=none] table[x=k, y=p, restrict x to domain=15:47] {poisson.dat};
+  \addplot[fill=couleurB, draw=none] table[x=k, y=p, restrict x to domain=48:80] {poisson.dat};
+  \node[couleurB!80!black, font=\small, align=left, anchor=west] at (axis cs:56,0.045) {$\mathbb{P}(D_H \ge 48) = 34{,}7\,\%$};
+  \draw[dashed, black] (axis cs:45,0) -- (axis cs:45,0.062) node[above left, font=\scriptsize]{moyenne 45};
+\end{axis}
+\end{tikzpicture}
+\caption{Loi de Poisson de moyenne 45 pour la demande plein tarif. En orange, les vols où la 48\textsuperscript{e} place
+protégée est vendue à 250\,€.}
+\label{fig:poisson}
+\end{figure}
+
+\subsection{Validation par simulation}
+La figure~\ref{fig:revenu} donne le revenu moyen des 1\,000 vols simulés pour chacun des 181 seuils possibles. Le maximum
+est atteint en $y = 48$, exactement le seuil théorique ; il l'est aussi avec 100\,000 vols. La simulation, qui ne connaît
+rien de la formule, confirme donc le calcul.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=5.2cm, xmin=0, xmax=180, ymin=10500, ymax=23200, ytick={12000,14000,16000,18000,20000,22000},
+  xlabel={places protégées $y$}, ylabel={revenu moyen par vol (€)}, xtick={0,30,48,60,90,120,150,180},
+  grid=major, grid style={gray!20}, tick label style={font=\small}, label style={font=\small},
+  scaled y ticks=false, yticklabel style={/pgf/number format/1000 sep={\,}}, axis line style={gray!60}]
+  \fill[couleurB!18] (axis cs:44,10500) rectangle (axis cs:52,23200);
+  \addplot[very thick, couleurA] table[x=y, y=r] {revenu.dat};
+  \draw[couleurB!80!black, thick, dashed] (axis cs:48,10500) -- (axis cs:48,21411);
+  \fill[couleurB!80!black] (axis cs:48,21411) circle (2.4pt);
+  \node[couleurB!80!black, font=\small, anchor=west] at (axis cs:56,22300) {maximum : 48 places, 21\,411\,€};
+  \fill[couleurD] (axis cs:30,19496) circle (1.8pt) node[left, font=\scriptsize, couleurD]{$-9\,\%$};
+  \fill[couleurD] (axis cs:70,19993) circle (1.8pt) node[above right, font=\scriptsize, couleurD]{$-6{,}6\,\%$};
+  \node[font=\small, anchor=west] at (axis cs:62,12600) {premier arrivé ($y=0$) : 14\,472\,€};
+\end{axis}
+\end{tikzpicture}
+\caption{Revenu moyen selon le nombre de places protégées (1\,000 vols simulés). La bande orangée couvre les seuils de 44
+à 52 places.}
+\label{fig:revenu}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+Seuil théorique (Littlewood) & 48 places \\
+Meilleur seuil simulé, 1\,000 vols / 100\,000 vols & 48 / 48 places \\
+\midrule
+Revenu moyen, premier arrivé premier servi & 14\,472\,€ \\
+Revenu moyen, 48 places protégées & 21\,411\,€ \\
+\textbf{Gain de revenu} & \textbf{+47,9\,\%} \\
+\bottomrule
+\end{tabular}
+\caption{Résultats de la simulation.}
+\label{tab:res}
+\end{table}
+
+Le gain n'est pas seulement vrai en moyenne : sur aucun des 1\,000 vols la protection de 48 places ne rapporte moins que la
+vente au premier arrivé, le plus mauvais vol protégé rapportant encore 17\,060\,€. En contrepartie, le revenu devient plus
+variable d'un vol à l'autre (écart type de 1\,231\,€ contre 334\,€), puisqu'il dépend désormais de l'affluence des clients
+plein tarif.
+
+
+% =====================================================================
+\section{Conclusion et limites}
+
+\subsection{Réponse à la question}
+Le prix optimal d'un siège n'est pas fixe : c'est son coût d'opportunité, $\pi(x) = p_H\,\mathbb{P}(D_H \ge x)$, qui dépend du
+nombre $x$ de places encore libres. Le tout dernier siège vaut pratiquement le plein tarif, 250\,€, et ne doit jamais être
+bradé. À l'autre bout, tant qu'il reste plus de 48 places, un siège vaut moins de 80\,€ et peut être vendu au tarif bas. Lue
+au niveau du tarif bas, cette grille de prix donne la règle de Littlewood : garder 48 places sur 180, et fermer le tarif bas
+après 132 ventes. Dans notre scénario, cette politique augmente le revenu moyen d'un vol de 47,9\,\%.
+
+\subsection{Ce qu'il faut retenir}
+\begin{itemize}
+  \item \textbf{Un majorant, pas une promesse.} Le gain est si fort parce que, sans protection, les clients bas prix
+  occupent tout l'avion avant l'arrivée des autres : c'est le pire cas pour la vente au premier arrivé. Avec une demande bas
+  prix de 150 clients en moyenne au lieu de 200, des places restent libres même sans protection et le gain tombe à +11,1\,\%.
+  \item \textbf{Un optimum plat.} Protéger 44 ou 52 places au lieu de 48 ne coûte qu'environ 0,5\,\% du revenu. La règle
+  tolère une erreur de quelques places sur la demande.
+  \item \textbf{Une courbe asymétrique.} Une place protégée en trop coûte au plus $p_L = 80$\,€, une place manquante peut en
+  coûter jusqu'à $p_H - p_L = 170$\,€. Protéger 30 places fait perdre près de 9\,\% du revenu, en protéger 70 n'en fait perdre que
+  6,6\,\%. En cas de doute, mieux vaut protéger trop que pas assez.
+\end{itemize}
+
+\subsection{Limites}
+\begin{itemize}
+  \item \textbf{Écart entre simulation et théorie :} aucun ici, le seuil simulé vaut 48 comme le seuil théorique. La courbe
+  étant plate, un échantillon plus petit ou des tirages indépendants pour chaque seuil pourraient toutefois décaler le
+  maximum de quelques places sans que la théorie soit en cause. Le revenu au premier arrivé (14\,472\,€) dépasse aussi
+  légèrement $180 \times 80 = 14\,400$\,€, car la demande bas prix ne remplit pas l'avion dans environ 7\,\% des vols.
+  \item \textbf{Deux tarifs seulement.} Les compagnies en gèrent une dizaine ; on généralise alors la règle par la méthode
+  EMSR (\emph{Expected Marginal Seat Revenue}) ou par programmation dynamique.
+  \item \textbf{Arrivées strictement séquentielles.} En réalité, les deux clientèles se mélangent dans le temps, et le prix
+  seuil doit être recalculé à chaque réservation en tenant compte du temps restant.
+  \item \textbf{Demande connue.} La loi de Poisson et sa moyenne sont supposées exactes. En pratique elles sont estimées sur
+  l'historique, et la demande refusée n'est jamais observée, ce qui biaise les estimations.
+  \item \textbf{Pas d'annulations, d'absences ni de surbooking}, et pas de clients qui acceptent de payer plus cher quand le
+  tarif bas est fermé, alors que ce report est une source de revenu importante.
+\end{itemize}
+
+\end{document}

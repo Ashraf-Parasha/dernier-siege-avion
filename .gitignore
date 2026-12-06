@@ -1,0 +1,6 @@
+__pycache__/
+media/
+rapport/*.aux
+rapport/*.log
+rapport/*.out
+musique_nappe.wav

@@ -1,0 +1,10 @@
+{
+  "y_littlewood": 48,
+  "y_simule_1000": 48,
+  "y_simule_100000": 48,
+  "revenu_fcfs": 14472,
+  "revenu_protege": 21411,
+  "gain_pct": 47.9,
+  "gain_pct_si_demande_bas_150": 11.1,
+  "ecart_revenu_seuil_simule_vs_theo": 0
+}
