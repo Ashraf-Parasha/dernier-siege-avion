@@ -5,7 +5,7 @@ Recherche opérationnelle · probabilités (loi de Poisson) · simulation Monte-
 
 ![Revenu moyen selon le nombre de places protégées](figures/revenu_seuil.png)
 
-📄 [Rapport PDF (7 pages)](dernier_siege_rapport.pdf) · 🎬 Vidéo explicative : [français](dernier_siege_video_fr.mp4) · [English](dernier_siege_video_en.mp4)
+📄 [Rapport PDF (7 pages)](dernier_siege_rapport.pdf) · 🎬 Vidéo explicative : [français](dernier_siege_video_fr.mp4) · [English](dernier_siege_video_en.mp4) · 🇬🇧 [Version anglaise de ce projet](https://github.com/Ashraf-Parasha/last-seat-airline-pricing)
 
 ## Problématique
 
